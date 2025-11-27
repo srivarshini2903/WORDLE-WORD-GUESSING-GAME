@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word Guessing Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet"> <!-- Google Font -->
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #2c3e50; /* Dark background */
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+            color: #ecf0f1; /* Light text color */
+        }
+        h1 {
+            font-family: 'Pacifico', cursive; /* Playful font */
+            font-size: 48px;
+            color: #e74c3c; /* Bright red color */
+            margin-bottom: 10px;
+        }
+        h2 {
+            color: #bdc3c7; /* Light gray color */
+            margin-bottom: 20px;
+        }
+        .tile {
+            display: inline-block;
+            width: 60px;
+            height: 60px;
+            margin: 5px;
+            line-height: 60px;
+            font-size: 24px;
+            border: 2px solid #34495e; /* Darker border */
+            border-radius: 10px;
+            background-color: #ecf0f1; /* Light tile background */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: background-color 0.2s, border 0.2s, transform 0.1s;
+        }
+        .tile:focus {
+            outline: none; /* Remove default outline */
+            border: 2px solid #e74c3c; /* Highlight border on focus */
+        }
+        .tile.correct {
+            background-color: #2ecc71; /* Bright green for correct */
+        }
+        .tile.present {
+            background-color: #f39c12; /* Bright orange for present */
+        }
+        .tile.wrong {
+            background-color: #7f8c8d; /* Gray for wrong */
+        }
+        .tile:hover {
+            transform: translateY(-2px); /* Hover effect */
+        }
+        .guess-row {
+            margin-bottom: 10px;
+        }
+        .result {
+            font-size: 24px;
+            margin: 20px 0;
+            color: #e74c3c; /* Bright red for result message */
+        }
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 1; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            background-color: rgba(0, 0, 0, 0.8); /* Dark background with opacity */
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .modal-content {
+            background-color: #ecf0f1; /* Light background for modal */
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            margin: auto;
+            max-width: 300px; /* Adjusted width */
+            width: 90%; /* Responsive width */
+        }
+        button {
+            background-color: #e74c3c; /* Button color */
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 10px; /* Spacing between buttons */
+        }
+        button:hover {
+            background-color: #c0392b; /* Darker red on hover */
+            transform: scale(1.05); /* Slight grow on hover */
+        }
+    </style>
+    <script>
+        // Automatically move to the next input field after entering a letter
+        function moveToNextInput(currentInput, nextInput) {
+            if (currentInput.value.length === 1) {
+                nextInput.focus();
+            }
+        }
+
+        // Add event listeners to inputs for automatic navigation
+        window.onload = function() {
+            const inputFields = document.querySelectorAll('input[name="guess"]');
+            inputFields.forEach((input, index) => {
+                if (index < inputFields.length - 1) { // Don't add to the last input
+                    input.addEventListener('input', function() {
+                        moveToNextInput(input, inputFields[index + 1]);
+                    });
+                }
+            });
+        }
+    </script>
+</head>
+<body>
+    <h1>Word Guessing Game</h1>
+    <h2>Clue: {{ clue }}</h2>
+    <form method="POST">
+        {% for i in range(max_guesses) %}
+            <div class="guess-row">
+                {% set guess = guesses[i] if i < guesses | length else '' %}
+                {% set feedback_row = feedback[i] if i < feedback | length else [''] * 5 %}
+                {% for j in range(5) %}
+                    <div class="tile {% if guess %}{{ feedback_row[j] }}{% endif %}">
+                        {% if guess %}
+                            <input type="text" value="{{ guess[j] }}" readonly style="width: 60px; height: 60px; font-size: 24px; text-align: center; border: none; outline: none; background: none;">
+                        {% else %}
+                            <input type="text" name="guess" maxlength="1" style="width: 60px; height: 60px; font-size: 24px; text-align: center; border: none; outline: none; background: none;" autofocus>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <br>
+        <button type="submit" name="submit">Submit Guess</button>
+        <button type="submit" name="reset" class="reset-btn">Reset Game</button>
+    </form>
+    
+    <div class="modal" style="display: {% if result %}flex{% else %}none{% endif %};">
+        <div class="modal-content">
+            <div class="result">{{ result }}</div>
+            {% if is_winner %}
+                <form method="POST">
+                    <button type="submit" name="replay">Replay</button>
+                </form>
+            {% else %}
+                <div>{{ current_word }}</div> <!-- Just display the word -->
+                <form method="POST">
+                    <button type="submit" name="replay">Replay</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
